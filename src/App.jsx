@@ -69,9 +69,11 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
+  const userId = session?.user?.id
+
   useEffect(() => {
-    if (session?.user) fetchAllSchoolData()
-  }, [session])
+    if (userId) fetchAllSchoolData()
+  }, [userId])
 
   async function fetchAllSchoolData() {
     setLoadingData(true)
@@ -640,8 +642,8 @@ export default function App() {
                                     key={n}
                                     onClick={() => toggleScoreLocal(st.id, a.id, n)}
                                     className={`w-7 h-7 rounded-lg font-bold ${val === n
-                                        ? n === 4 ? 'bg-emerald-600 text-white' : n === 3 ? 'bg-sky-600 text-white' : n === 2 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'
-                                        : 'bg-slate-100 text-slate-600'
+                                      ? n === 4 ? 'bg-emerald-600 text-white' : n === 3 ? 'bg-sky-600 text-white' : n === 2 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'
+                                      : 'bg-slate-100 text-slate-600'
                                       }`}
                                   >
                                     {n}
