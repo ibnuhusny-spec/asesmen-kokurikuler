@@ -72,11 +72,11 @@ export default function App() {
   const userId = session?.user?.id
 
   useEffect(() => {
-    if (userId) fetchAllSchoolData()
+    if (userId) fetchAllSchoolData(false)
   }, [userId])
 
-  async function fetchAllSchoolData() {
-    setLoadingData(true)
+  async function fetchAllSchoolData(isManual = false) {
+    if (!isManual) setLoadingData(true)
     const { data: profile } = await supabase
       .from('profiles')
       .select('school_id')
@@ -120,6 +120,7 @@ export default function App() {
       })
     setDescriptionsMap(dMap)
     setLoadingData(false)
+    if (isManual) notify('Data berhasil disinkronkan dari Supabase!')
   }
 
   function getFilteredWeekCodes(type, val) {
@@ -386,6 +387,13 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => fetchAllSchoolData(true)}
+              title="Sinkronkan ulang data dari server"
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 px-3 py-1.5 rounded-lg font-semibold"
+            >
+              🔄 Refresh
+            </button>
             <button onClick={() => setShowSchoolModal(true)} className="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg font-semibold">
               🏫 Identitas &amp; Logo
             </button>
