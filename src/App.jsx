@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import { supabase } from './lib/supabase'
-import { DIMENSIONS, computeStudentDimensionAverages, buildSmartNarrative } from './lib/constants'
+import { DIMENSIONS, computeStudentDimensionAverages, buildSmartNarrative, DEFAULT_7KAIH_ACTIVITIES } from './lib/constants'
 import { exportFullColourExcel } from './lib/excelExport'
 import AuthScreen from './components/AuthScreen'
 import SchoolModal from './components/SchoolModal'
@@ -9,6 +9,8 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
   const [loadingData, setLoadingData] = useState(false)
+  const [seeding7Kaih, setSeeding7Kaih] = useState(false)
+  const [studentSearch, setStudentSearch] = useState('')
 
   const [school, setSchool] = useState(null)
   const [students, setStudents] = useState([])
@@ -192,6 +194,41 @@ export default function App() {
     await supabase.from('activities').delete().eq('id', id)
     setActivities(prev => prev.filter(a => a.id !== id))
     notify('Kegiatan dihapus.')
+  }
+
+  async function handleSeed7KAIH() {
+    const existingNames = new Set(
+      activities.filter(a => a.jalur === '7KAIH').map(a => a.name.trim().toLowerCase())
+    )
+    const missing = DEFAULT_7KAIH_ACTIVITIES.filter(
+      item => !existingNames.has(item.name.trim().toLowerCase())
+    )
+    if (missing.length === 0) {
+      notify('Semua 7 KAIH sudah tersedia!')
+      return
+    }
+    setSeeding7Kaih(true)
+    const payloads = missing.map(item => ({
+      school_id: school.id,
+      jalur: item.jalur,
+      name: item.name,
+      mapel: item.mapel,
+      dimensions: item.dimensions,
+      r4: item.r4,
+      r3: item.r3,
+      r2: item.r2,
+      r1: item.r1
+    }))
+    const { data, error } = await supabase.from('activities').insert(payloads).select()
+    setSeeding7Kaih(false)
+    if (error) {
+      alert('Gagal mengisi 7 KAIH: ' + error.message)
+      return
+    }
+    if (data) {
+      setActivities(prev => [...prev, ...data])
+      notify(`${data.length} kebiasaan 7 KAIH berhasil ditambahkan!`)
+    }
   }
 
   async function handleAddStudent(e) {
@@ -445,16 +482,19 @@ export default function App() {
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
-                  {['ALL', '7KAIH', 'LINTAS', 'LAINNYA'].map(f => (
-                    <button
-                      key={f}
-                      onClick={() => setRubrikFilter(f)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${rubrikFilter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
-                        }`}
-                    >
-                      {f === 'ALL' ? 'Semua Jalur' : f === '7KAIH' ? '7 KAIH' : f === 'LINTAS' ? 'Lintas Mapel' : 'Cara Lainnya'}
-                    </button>
-                  ))}
+                  {['ALL', '7KAIH', 'LINTAS', 'LAINNYA'].map(f => {
+                    const count = f === 'ALL' ? activities.length : activities.filter(a => a.jalur === f).length
+                    return (
+                      <button
+                        key={f}
+                        onClick={() => setRubrikFilter(f)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${rubrikFilter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+                          }`}
+                      >
+                        {f === 'ALL' ? 'Semua Jalur' : f === '7KAIH' ? '7 KAIH' : f === 'LINTAS' ? 'Lintas Mapel' : 'Cara Lainnya'} ({count})
+                      </button>
+                    )
+                  })}
                 </div>
                 <button
                   onClick={() => {
@@ -472,6 +512,24 @@ export default function App() {
                   + Tambah Kegiatan / Cara Lainnya
                 </button>
               </div>
+
+              {activities.filter(a => a.jalur === '7KAIH').length < 7 && (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-emerald-900">7 Kebiasaan Anak Indonesia Hebat (7 KAIH) Belum Lengkap</h4>
+                    <p className="text-xs text-emerald-700 mt-0.5">
+                      Isi otomatis 7 kebiasaan (Bangun Pagi, Beribadah, Berolahraga, Makan Sehat &amp; Bergizi, Gemar Belajar, Bermasyarakat, Tidur Cepat) beserta rubrik &amp; dimensinya.
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleSeed7KAIH}
+                    disabled={seeding7Kaih}
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-xs"
+                  >
+                    {seeding7Kaih ? 'Mengisi...' : '✨ Isi Otomatis 7 KAIH'}
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {activities
@@ -619,54 +677,120 @@ export default function App() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-900 text-white">
-                  <tr>
-                    <th className="p-3 w-10">No</th>
-                    <th className="p-3 min-w-[180px]">Nama Murid</th>
-                    {currentJalurActivities.map(a => (
-                      <th key={a.id} className="p-3 text-center min-w-[150px]" title={`4: ${a.r4}\n3: ${a.r3}\n2: ${a.r2}\n1: ${a.r1}`}>
-                        <div className="font-bold text-emerald-300">{a.name}</div>
-                        <div className="text-[10px] font-normal text-slate-300">{a.mapel}</div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {students.map((st, idx) => {
-                    const stSc = (scoresMap[selectedWeek] || {})[st.id] || {}
-                    return (
-                      <tr key={st.id} className="hover:bg-slate-50">
-                        <td className="p-2.5 text-slate-500">{idx + 1}</td>
-                        <td className="p-2.5 font-bold">{st.name}</td>
-                        {currentJalurActivities.map(a => {
-                          const val = stSc[a.id] || 0
+            {students.length === 0 || weeks.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+                <p className="text-sm font-bold text-slate-800">
+                  {students.length === 0 ? 'Daftar murid masih kosong.' : 'Kode pekan belum tersedia.'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  Silakan lengkapi data murid dan pekan penilaian terlebih dahulu di tab Data Master.
+                </p>
+                <button
+                  onClick={() => setActiveTab('master')}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl"
+                >
+                  Buka Data Master
+                </button>
+              </div>
+            ) : currentJalurActivities.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+                <p className="text-sm font-bold text-slate-800">
+                  Belum ada kegiatan pada jalur {inputJalur === '7KAIH' ? '7 KAIH' : inputJalur === 'LINTAS' ? 'Lintas Mapel' : 'Cara Lainnya'}.
+                </p>
+                {inputJalur === '7KAIH' ? (
+                  <>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      Klik tombol di bawah untuk langsung mengisi 7 Kebiasaan Anak Indonesia Hebat beserta rubrik penilaiannya.
+                    </p>
+                    <button
+                      onClick={handleSeed7KAIH}
+                      disabled={seeding7Kaih}
+                      className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2.5 rounded-xl"
+                    >
+                      {seeding7Kaih ? 'Mengisi...' : '✨ Isi Otomatis 7 KAIH Sekarang'}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setRubrikFilter(inputJalur)
+                      setActiveTab('panduan')
+                    }}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl"
+                  >
+                    + Tambah Kegiatan di Panduan &amp; Rubrik
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <input
+                    type="text"
+                    placeholder="🔍 Cari nama murid..."
+                    value={studentSearch}
+                    onChange={e => setStudentSearch(e.target.value)}
+                    className="text-xs border border-slate-300 bg-white rounded-xl px-3 py-1.5 w-60"
+                  />
+                  <div className="text-[11px] text-slate-600 flex flex-wrap gap-2">
+                    <span><strong className="text-rose-600">1</strong> Perlu Bimbingan</span>
+                    <span>• <strong className="text-amber-600">2</strong> Mulai Berkembang</span>
+                    <span>• <strong className="text-sky-600">3</strong> Berkembang Sesuai Harapan</span>
+                    <span>• <strong className="text-emerald-600">4</strong> Sangat Berkembang</span>
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-900 text-white">
+                      <tr>
+                        <th className="p-3 w-10">No</th>
+                        <th className="p-3 min-w-[180px]">Nama Murid</th>
+                        {currentJalurActivities.map(a => (
+                          <th key={a.id} className="p-3 text-center min-w-[150px]" title={`4: ${a.r4}\n3: ${a.r3}\n2: ${a.r2}\n1: ${a.r1}`}>
+                            <div className="font-bold text-emerald-300">{a.name}</div>
+                            <div className="text-[10px] font-normal text-slate-300">{a.mapel}</div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {students
+                        .filter(st => !studentSearch.trim() || st.name.toLowerCase().includes(studentSearch.trim().toLowerCase()))
+                        .map((st, idx) => {
+                          const stSc = (scoresMap[selectedWeek] || {})[st.id] || {}
                           return (
-                            <td key={a.id} className="p-2 text-center">
-                              <div className="inline-flex gap-1">
-                                {[1, 2, 3, 4].map(n => (
-                                  <button
-                                    key={n}
-                                    onClick={() => toggleScoreLocal(st.id, a.id, n)}
-                                    className={`w-7 h-7 rounded-lg font-bold ${val === n
-                                      ? n === 4 ? 'bg-emerald-600 text-white' : n === 3 ? 'bg-sky-600 text-white' : n === 2 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'
-                                      : 'bg-slate-100 text-slate-600'
-                                      }`}
-                                  >
-                                    {n}
-                                  </button>
-                                ))}
-                              </div>
-                            </td>
+                            <tr key={st.id} className="hover:bg-slate-50">
+                              <td className="p-2.5 text-slate-500">{idx + 1}</td>
+                              <td className="p-2.5 font-bold">{st.name}</td>
+                              {currentJalurActivities.map(a => {
+                                const val = stSc[a.id] || 0
+                                return (
+                                  <td key={a.id} className="p-2 text-center">
+                                    <div className="inline-flex gap-1">
+                                      {[1, 2, 3, 4].map(n => (
+                                        <button
+                                          key={n}
+                                          onClick={() => toggleScoreLocal(st.id, a.id, n)}
+                                          className={`w-7 h-7 rounded-lg font-bold ${val === n
+                                            ? n === 4 ? 'bg-emerald-600 text-white' : n === 3 ? 'bg-sky-600 text-white' : n === 2 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'
+                                            : 'bg-slate-100 text-slate-600'
+                                            }`}
+                                        >
+                                          {n}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </td>
+                                )
+                              })}
+                            </tr>
                           )
                         })}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
         )}
 

@@ -109,3 +109,76 @@ export function buildSmartNarrative(studentName, dimAvgs, style = 'formal', extr
 
     return `${strongText}${noteText}${devText}`
 }
+
+export const DEFAULT_7KAIH_ACTIVITIES = [
+    {
+        jalur: '7KAIH',
+        name: 'Bangun Pagi',
+        mapel: 'Kebiasaan 1 • Pembiasaan Pagi',
+        dimensions: ['Kemandirian', 'Kesehatan'],
+        r4: 'Selalu bangun pagi tepat waktu secara mandiri, bersemangat, dan siap mengikuti kegiatan.',
+        r3: 'Terbiasa bangun pagi tepat waktu dan jarang terlambat.',
+        r2: 'Kadang masih perlu dibangunkan atau diingatkan untuk bangun pagi.',
+        r1: 'Sering terlambat bangun pagi dan membutuhkan pendampingan khusus.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Beribadah',
+        mapel: 'Kebiasaan 2 • Pembiasaan Ibadah',
+        dimensions: ['Keimanan'],
+        r4: 'Melaksanakan ibadah wajib dan sunnah dengan khusyuk, tertib, dan menjadi teladan.',
+        r3: 'Melaksanakan ibadah harian dengan tertib sesuai tuntunan.',
+        r2: 'Melaksanakan ibadah namun masih perlu diingatkan.',
+        r1: 'Memerlukan bimbingan dan pembiasaan intensif dalam beribadah.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Berolahraga',
+        mapel: 'Kebiasaan 3 • Kebugaran Jasmani',
+        dimensions: ['Kesehatan', 'Kemandirian'],
+        r4: 'Rutin berolahraga dengan antusias, menjaga kebugaran, dan mengajak teman hidup aktif.',
+        r3: 'Aktif mengikuti kegiatan olahraga dan senam secara teratur.',
+        r2: 'Mengikuti kegiatan olahraga namun kurang konsisten atau kurang bersemangat.',
+        r1: 'Jarang berpartisipasi dalam aktivitas fisik dan perlu motivasi lebih.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Makan Sehat & Bergizi',
+        mapel: 'Kebiasaan 4 • Pola Makan Sehat',
+        dimensions: ['Kesehatan'],
+        r4: 'Selalu memilih makanan sehat bergizi seimbang, minum air cukup, dan menjaga adab makan.',
+        r3: 'Terbiasa mengonsumsi makanan sehat dan mengurangi jajanan kurang sehat.',
+        r2: 'Mulai membiasakan makan sehat namun sesekali masih memilih makanan instan.',
+        r1: 'Kurang memperhatikan gizi makanan dan perlu pendampingan pola makan.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Gemar Belajar',
+        mapel: 'Kebiasaan 5 • Literasi & Belajar',
+        dimensions: ['NalarKritis', 'Kreativitas', 'Kemandirian'],
+        r4: 'Sangat antusias belajar, gemar membaca, aktif bertanya, dan mandiri menyelesaikan tugas.',
+        r3: 'Menunjukkan minat belajar yang baik dan menyelesaikan tugas tepat waktu.',
+        r2: 'Mau belajar dan membaca jika diarahkan atau didampingi guru/orang tua.',
+        r1: 'Kurang fokus saat belajar dan membutuhkan pendampingan khusus.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Bermasyarakat',
+        mapel: 'Kebiasaan 6 • Peduli & Sosial',
+        dimensions: ['Kewargaan', 'Kolaborasi', 'Komunikasi'],
+        r4: 'Sangat santun, peduli sesama, aktif bergotong royong, dan mampu berkomunikasi dengan baik.',
+        r3: 'Bersikap ramah, mau bekerja sama, dan peduli terhadap lingkungan sekitar.',
+        r2: 'Mulai mau berinteraksi dan membantu teman namun masih perlu diarahkan.',
+        r1: 'Cenderung pasif dalam kegiatan sosial dan perlu bimbingan bersosialisasi.'
+    },
+    {
+        jalur: '7KAIH',
+        name: 'Tidur Cepat',
+        mapel: 'Kebiasaan 7 • Istirahat Teratur',
+        dimensions: ['Kesehatan', 'Kemandirian'],
+        r4: 'Selalu tidur tepat waktu (tidak larut malam) secara mandiri sehingga bugar di pagi hari.',
+        r3: 'Terbiasa tidur cukup dan teratur pada malam hari.',
+        r2: 'Sesekali masih tidur larut malam dan perlu diingatkan orang tua.',
+        r1: 'Sering tidur terlalu malam sehingga tampak lelah atau mengantuk di sekolah.'
+    }
+]
